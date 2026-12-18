@@ -42,6 +42,28 @@ app or the test is wrong.
 3. Ask Claude: "The `check` on pull request 12 failed. Explain why, then fix it."
 4. The fix goes on the same branch, and the checks run again by themselves.
 
+## How a change goes live
+
+1. A pull request with a green `check` gets a preview. On the pull request, click **View deployment**
+   to try it. The link is unlisted, but anyone who has it can open it.
+2. Merging the pull request does **not** change the live site. It starts a release that waits for you.
+3. On GitHub, open **Actions**, then the newest **Deploy** run. Choose **Review deployments**, tick
+   `production`, then **Approve and deploy**. Choose **Reject** to stop it.
+4. GitHub publishes the tested build and confirms that the live site is serving it.
+
+The live site is https://idea-board.tezz81.workers.dev.
+
+If you merge again before approving, the older release is cancelled and the newest one waits instead.
+
+### How to undo a release
+
+1. In the Cloudflare dashboard, open **Workers & Pages**, then **idea-board**, then **Deployments**.
+2. Find the last version that worked. Open its three-dot menu and choose **Rollback**.
+3. Reload the live site to check it.
+
+This only changes the live site. The bad change is still in `main`, so ask Claude to undo it there
+too. Otherwise the next release will bring it back.
+
 ## Where things are
 
 - `index.html`: the page
@@ -51,6 +73,8 @@ app or the test is wrong.
 - `tests/`: the automated inspections
 - `package.json`: the project's commands and tools
 - `.github/workflows/ci.yml`: the recipe GitHub follows to check changes
+- `.github/workflows/deploy.yml`: the recipe for releasing to the live site
+- `wrangler.jsonc`: hosting settings
 - `.github/dependabot.yml`: weekly proposals to update our tools
 
 ## Glossary
@@ -65,3 +89,8 @@ app or the test is wrong.
 - **CI (continuous integration):** automatically checking every change.
 - **Dependabot:** GitHub's helper that proposes tool updates and security fixes.
 - **CodeQL:** GitHub's scan for security mistakes in the code.
+- **CD (continuous delivery):** shipping approved changes the same way every time.
+- **Preview:** a temporary online copy of a proposed change.
+- **Production:** the live site that people use.
+- **Secret:** a key stored in GitHub, hidden from view.
+- **Rollback:** switching the live site back to an earlier version.

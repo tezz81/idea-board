@@ -1,12 +1,12 @@
-# Quality control: runs every inspection on a clean computer for each proposed change.
+# Quality control: inspects each proposed change on a clean computer, then publishes a preview.
 name: CI
 
 on:
   pull_request:
-  push:
-    branches: [main]
+  # Lets deploy.yml run the same inspections before a release.
+  workflow_call:
 
-# This job only needs to read the code.
+# These jobs only need to read the code.
 permissions:
   contents: read
 
@@ -29,6 +29,13 @@ jobs:
       - run: npm ci
       - run: npx playwright install --only-shell chromium
       - run: npm run check
+      - name: Keep the finished build, so what we ship is exactly what we tested
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30
       - name: Keep the browser test recording if something failed
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -37,3 +44,36 @@ jobs:
           path: test-results/
           if-no-files-found: ignore
           retention-days: 7
+
+  preview:
+    name: preview
+    needs: check
+    # Only for pull requests from this repository. Outsiders and Dependabot never get the key.
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: preview
+      url: https://pr-${{ github.event.pull_request.number }}-idea-board.tezz81.workers.dev
+    env:
+      PREVIEW_NAME: pr-${{ github.event.pull_request.number }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+      - run: npm ci
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site
+          path: dist
+      - name: Publish the preview
+        run: npx wrangler preview --name "$PREVIEW_NAME"
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          WRANGLER_SEND_METRICS: "false"
+      - run: scripts/verify-site.sh "https://$PREVIEW_NAME-idea-board.tezz81.workers.dev/"
