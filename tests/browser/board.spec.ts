@@ -1,0 +1,47 @@
+import { expect, type Page, test } from "@playwright/test";
+
+async function add(page: Page, title: string) {
+  await page.getByLabel("New idea").fill(title);
+  await page.getByRole("button", { name: "Add idea" }).click();
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.goto("/");
+});
+
+test("adds, ranks and ticks ideas, and remembers them after a reload", async ({ page }) => {
+  await expect(page.getByText("No ideas yet")).toBeVisible();
+  await add(page, "Recipe finder");
+  await add(page, "Chore tracker");
+  await page.getByRole("button", { name: 'Move "Chore tracker" up' }).click();
+  await page.getByRole("checkbox", { name: "Chore tracker" }).check();
+
+  await page.reload();
+  await expect(page.locator("#ideas span")).toHaveText(["Chore tracker", "Recipe finder"]);
+  await expect(page.getByRole("checkbox", { name: "Chore tracker" })).toBeChecked();
+  await expect(page.getByRole("checkbox", { name: "Recipe finder" })).not.toBeChecked();
+});
+
+test("deletes an idea for good", async ({ page }) => {
+  await add(page, "Bad idea");
+  await page.getByRole("button", { name: 'Delete "Bad idea"' }).click();
+  await page.reload();
+  await expect(page.getByText("No ideas yet")).toBeVisible();
+  await expect(page.locator("#ideas li")).toHaveCount(0);
+});
+
+test("shows typed code as plain text", async ({ page }) => {
+  const text = "<img src=x onerror=alert(1)>";
+  await add(page, text);
+  await expect(page.locator("#ideas span")).toHaveText(text);
+  await expect(page.locator("#ideas img")).toHaveCount(0);
+});
+
+test("fits a phone screen", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await add(page, "x".repeat(120));
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBe(0);
+});

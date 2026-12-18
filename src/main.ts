@@ -1,0 +1,110 @@
+// Connects the rules in ideas.ts to the page and to the browser's storage.
+import "./style.css";
+import { addIdea, type Idea, moveIdea, parseIdeas, removeIdea, toggleIdea } from "./ideas";
+
+const STORAGE_KEY = "idea-board";
+
+function find<T extends Element>(selector: string): T {
+  const element = document.querySelector<T>(selector);
+  if (!element) throw new Error(`The page is missing ${selector}`);
+  return element;
+}
+
+const form = find<HTMLFormElement>("#add-form");
+const input = find<HTMLInputElement>("#new-idea");
+const list = find<HTMLOListElement>("#ideas");
+const empty = find<HTMLElement>("#empty");
+const status = find<HTMLElement>("#status");
+
+function load(): Idea[] {
+  try {
+    return parseIdeas(localStorage.getItem(STORAGE_KEY));
+  } catch {
+    return [];
+  }
+}
+
+let ideas = load();
+
+function update(next: Idea[], message: string): void {
+  ideas = next;
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(ideas));
+    status.textContent = message;
+  } catch {
+    status.textContent = "Your browser blocked saving, so this change will be lost on reload.";
+  }
+  render();
+}
+
+function button(text: string, label: string, onClick: () => void, disabled = false) {
+  const element = document.createElement("button");
+  element.type = "button";
+  element.textContent = text;
+  element.setAttribute("aria-label", label);
+  element.disabled = disabled;
+  element.addEventListener("click", onClick);
+  return element;
+}
+
+function move(idea: Idea, step: -1 | 1): void {
+  update(moveIdea(ideas, idea.id, step), `Moved "${idea.title}" ${step === -1 ? "up" : "down"}.`);
+  // The list was redrawn, so put keyboard focus back on the idea that moved.
+  const buttons =
+    list.children[ideas.findIndex(({ id }) => id === idea.id)]?.querySelectorAll(
+      "button:not(:disabled)",
+    );
+  const target = step === -1 ? buttons?.[0] : buttons?.[1];
+  if (target instanceof HTMLButtonElement) target.focus();
+}
+
+function renderIdea(idea: Idea, index: number): HTMLLIElement {
+  const item = document.createElement("li");
+  item.classList.toggle("done", idea.done);
+
+  const label = document.createElement("label");
+  const checkbox = document.createElement("input");
+  checkbox.type = "checkbox";
+  checkbox.checked = idea.done;
+  checkbox.addEventListener("change", () => {
+    update(
+      toggleIdea(ideas, idea.id),
+      `Marked "${idea.title}" as ${idea.done ? "not done" : "done"}.`,
+    );
+    list.children[index]?.querySelector("input")?.focus();
+  });
+  const title = document.createElement("span");
+  // textContent shows typed text as plain text, so it can never run as code.
+  title.textContent = idea.title;
+  label.append(checkbox, title);
+
+  item.append(
+    label,
+    button("↑", `Move "${idea.title}" up`, () => move(idea, -1), index === 0),
+    button("↓", `Move "${idea.title}" down`, () => move(idea, 1), index === ideas.length - 1),
+    button("Delete", `Delete "${idea.title}"`, () => {
+      update(removeIdea(ideas, idea.id), `Deleted "${idea.title}".`);
+      input.focus();
+    }),
+  );
+  return item;
+}
+
+function render(): void {
+  list.replaceChildren(...ideas.map(renderIdea));
+  empty.hidden = ideas.length > 0;
+}
+
+form.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const next = addIdea(ideas, `${Date.now()}-${Math.random()}`, input.value);
+  if (next === ideas) {
+    status.textContent = "Type an idea first.";
+    return;
+  }
+  update(next, "Idea added.");
+  form.reset();
+  input.focus();
+});
+
+render();

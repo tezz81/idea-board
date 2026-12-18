@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Collect, rank and tick off software ideas." />
+    <title>Idea Board</title>
+    <link rel="icon" href="data:," />
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <main>
+      <h1>Idea Board</h1>
+      <p>Collect software ideas, put the best at the top, and tick off the ones you've built.</p>
+      <form id="add-form">
+        <label for="new-idea">New idea</label>
+        <div class="row">
+          <input id="new-idea" name="title" maxlength="120" autocomplete="off" required />
+          <button type="submit">Add idea</button>
+        </div>
+      </form>
+      <p id="status" role="status"></p>
+      <p id="empty">No ideas yet. Add your first one above.</p>
+      <ol id="ideas" aria-label="Ideas, best first"></ol>
+      <p class="note">Ideas are saved only in this browser, on this device.</p>
+    </main>
+  </body>
+</html>
