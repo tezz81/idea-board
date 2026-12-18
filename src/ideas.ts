@@ -25,7 +25,7 @@ export function removeIdea(ideas: Idea[], id: string): Idea[] {
 export function moveIdea(ideas: Idea[], id: string, step: -1 | 1): Idea[] {
   const from = ideas.findIndex((idea) => idea.id === id);
   const idea = ideas[from];
-  const to = from + step;
+  const to = from - step;
   if (!idea || to < 0 || to >= ideas.length) return ideas;
   const others = removeIdea(ideas, id);
   return [...others.slice(0, to), idea, ...others.slice(to)];
