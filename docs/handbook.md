@@ -29,6 +29,15 @@ downloads the browser used by the tests.
 When a check fails, don't delete or weaken the test just to make it pass. First decide whether the
 app or the test is wrong.
 
+## How to request a change
+
+1. On GitHub, open **Issues**, then **New issue**, then **Request a change**.
+2. Fill in the form. "How we'll know it works" matters most: say what you would do and what you
+   should see. Keep each request to one change.
+3. In this project, tell Claude "build issue 12", using your issue's number.
+4. Try the preview link. Ask for fixes, or say "merge it".
+5. Approve the release when you want it live.
+
 ## How a change gets in
 
 1. The change is made on a branch, never directly on `main`.
@@ -72,6 +81,8 @@ too. Otherwise the next release will bring it back.
 - `src/style.css`: how it looks
 - `tests/`: the automated inspections
 - `package.json`: the project's commands and tools
+- `CLAUDE.md`: the rules AI follows in this project
+- `.github/ISSUE_TEMPLATE/feature.yml`: the request form
 - `.github/workflows/ci.yml`: the recipe GitHub follows to check changes
 - `.github/workflows/deploy.yml`: the recipe for releasing to the live site
 - `wrangler.jsonc`: hosting settings
@@ -94,3 +105,4 @@ too. Otherwise the next release will bring it back.
 - **Production:** the live site that people use.
 - **Secret:** a key stored in GitHub, hidden from view.
 - **Rollback:** switching the live site back to an earlier version.
+- **Issue:** a written request or problem report on GitHub.
