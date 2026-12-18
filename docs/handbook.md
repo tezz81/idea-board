@@ -29,6 +29,19 @@ downloads the browser used by the tests.
 When a check fails, don't delete or weaken the test just to make it pass. First decide whether the
 app or the test is wrong.
 
+## How a change gets in
+
+1. The change is made on a branch, never directly on `main`.
+2. A pull request proposes it. GitHub runs `npm run check` on a clean computer.
+3. **Green:** it can be merged, which adds it to `main`. **Red:** GitHub blocks it.
+
+### What to do when it's red
+
+1. On the pull request, open the failed check called `check`.
+2. Find the line that starts with `FAIL`. The table above says what that check means.
+3. Ask Claude: "The `check` on pull request 12 failed. Explain why, then fix it."
+4. The fix goes on the same branch, and the checks run again by themselves.
+
 ## Where things are
 
 - `index.html`: the page
@@ -37,6 +50,8 @@ app or the test is wrong.
 - `src/style.css`: how it looks
 - `tests/`: the automated inspections
 - `package.json`: the project's commands and tools
+- `.github/workflows/ci.yml`: the recipe GitHub follows to check changes
+- `.github/dependabot.yml`: weekly proposals to update our tools
 
 ## Glossary
 
@@ -45,3 +60,8 @@ app or the test is wrong.
 - **Branch:** a separate line of work, so changes don't disturb the main version.
 - **Test:** code that uses the app and reports anything that misbehaves.
 - **Build:** packaging the code into the files a browser downloads.
+- **Pull request (PR):** a page proposing a change, with its check results.
+- **Merge:** adding an approved change to the main version.
+- **CI (continuous integration):** automatically checking every change.
+- **Dependabot:** GitHub's helper that proposes tool updates and security fixes.
+- **CodeQL:** GitHub's scan for security mistakes in the code.
