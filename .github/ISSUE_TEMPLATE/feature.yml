@@ -1,0 +1,36 @@
+name: Request a change
+description: Describe something you'd like the app to do. No technical knowledge needed.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: This page is public, so please leave out private information.
+  - type: textarea
+    id: want
+    attributes:
+      label: What would you like?
+      placeholder: I'd like to add a short note to each idea.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why would it help?
+      placeholder: I forget why an idea seemed good.
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: How we'll know it works
+      description: List what you would do, and what you should then see.
+      placeholder: |
+        - When I type a note and reload the page, the note is still there.
+        - Ideas without a note look the same as before.
+    validations:
+      required: true
+  - type: textarea
+    id: not-included
+    attributes:
+      label: Anything to leave out?
+      placeholder: No pictures or links for now.
