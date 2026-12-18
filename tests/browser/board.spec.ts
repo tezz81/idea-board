@@ -22,6 +22,33 @@ test("adds, ranks and ticks ideas, and remembers them after a reload", async ({ 
   await expect(page.getByRole("checkbox", { name: "Recipe finder" })).not.toBeChecked();
 });
 
+test("remembers a note as soon as it is typed, and moves it with its idea", async ({ page }) => {
+  await add(page, "Recipe finder");
+  await add(page, "Chore tracker");
+  await page.getByLabel('Note for "Chore tracker"').pressSequentially("Share the housework");
+  await page.reload();
+  await expect(page.getByLabel('Note for "Chore tracker"')).toHaveValue("Share the housework");
+  await expect(page.getByLabel('Note for "Recipe finder"')).toHaveValue("");
+
+  await page.getByRole("button", { name: 'Move "Chore tracker" up' }).click();
+  await page.getByRole("checkbox", { name: "Chore tracker" }).check();
+  await page.reload();
+  await expect(page.locator("#ideas li").first().getByRole("textbox")).toHaveValue(
+    "Share the housework",
+  );
+});
+
+test("still opens ideas saved before notes existed", async ({ page }) => {
+  await page.evaluate(() =>
+    localStorage.setItem("idea-board", '[{"id":"old","title":"Old idea","done":true}]'),
+  );
+  await page.reload();
+  await expect(page.getByRole("checkbox", { name: "Old idea" })).toBeChecked();
+  await page.getByLabel('Note for "Old idea"').fill("Still works");
+  await page.reload();
+  await expect(page.getByLabel('Note for "Old idea"')).toHaveValue("Still works");
+});
+
 test("deletes an idea for good", async ({ page }) => {
   await add(page, "Bad idea");
   await page.getByRole("button", { name: 'Delete "Bad idea"' }).click();
