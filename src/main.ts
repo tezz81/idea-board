@@ -1,6 +1,15 @@
 // Connects the rules in ideas.ts to the page and to the browser's storage.
 import "./style.css";
-import { addIdea, type Idea, moveIdea, parseIdeas, removeIdea, toggleIdea } from "./ideas";
+import {
+  addIdea,
+  type Idea,
+  MAX_NOTE_LENGTH,
+  moveIdea,
+  parseIdeas,
+  removeIdea,
+  setNote,
+  toggleIdea,
+} from "./ideas";
 
 const STORAGE_KEY = "idea-board";
 
@@ -26,7 +35,7 @@ function load(): Idea[] {
 
 let ideas = load();
 
-function update(next: Idea[], message: string): void {
+function save(next: Idea[], message: string): void {
   ideas = next;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(ideas));
@@ -34,6 +43,10 @@ function update(next: Idea[], message: string): void {
   } catch {
     status.textContent = "Your browser blocked saving, so this change will be lost on reload.";
   }
+}
+
+function update(next: Idea[], message: string): void {
+  save(next, message);
   render();
 }
 
@@ -78,6 +91,17 @@ function renderIdea(idea: Idea, index: number): HTMLLIElement {
   title.textContent = idea.title;
   label.append(checkbox, title);
 
+  const note = document.createElement("input");
+  note.type = "text";
+  note.className = "note-input";
+  note.maxLength = MAX_NOTE_LENGTH;
+  note.placeholder = "Add a note (optional)";
+  note.autocomplete = "off";
+  note.setAttribute("aria-label", `Note for "${idea.title}"`);
+  note.value = idea.note ?? "";
+  // Saves on every keystroke without redrawing, so the cursor stays where it is.
+  note.addEventListener("input", () => save(setNote(ideas, idea.id, note.value), ""));
+
   item.append(
     label,
     button("↑", `Move "${idea.title}" up`, () => move(idea, -1), index === 0),
@@ -86,6 +110,7 @@ function renderIdea(idea: Idea, index: number): HTMLLIElement {
       update(removeIdea(ideas, idea.id), `Deleted "${idea.title}".`);
       input.focus();
     }),
+    note,
   );
   return item;
 }

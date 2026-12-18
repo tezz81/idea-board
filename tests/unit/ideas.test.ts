@@ -1,5 +1,13 @@
 import { expect, test } from "vitest";
-import { addIdea, type Idea, moveIdea, parseIdeas, removeIdea, toggleIdea } from "../../src/ideas";
+import {
+  addIdea,
+  type Idea,
+  moveIdea,
+  parseIdeas,
+  removeIdea,
+  setNote,
+  toggleIdea,
+} from "../../src/ideas";
 
 const board: Idea[] = ["a", "b", "c"].map((id) => ({ id, title: `Idea ${id}`, done: false }));
 const order = (ideas: Idea[]) => ideas.map(({ id }) => id).join("");
@@ -21,6 +29,19 @@ test("ticks and unticks only the chosen idea", () => {
   const ticked = toggleIdea(board, "b");
   expect(ticked.map(({ done }) => done)).toEqual([false, true, false]);
   expect(toggleIdea(ticked, "b")).toEqual(board);
+});
+
+test("adds, shortens and clears a note on only the chosen idea", () => {
+  const noted = setNote(board, "b", "For Sam");
+  expect(noted.map(({ note }) => note)).toEqual([undefined, "For Sam", undefined]);
+  expect(setNote(board, "b", "x".repeat(500))[1]?.note).toHaveLength(200);
+  expect(setNote(noted, "b", "  ")).toEqual(board);
+});
+
+test("keeps notes when reading saved ideas, and drops only a damaged note", () => {
+  const noted = setNote(board, "b", "For Sam");
+  expect(parseIdeas(JSON.stringify(noted))).toEqual(noted);
+  expect(parseIdeas(JSON.stringify([{ ...board[0], note: 5 }]))).toEqual([board[0]]);
 });
 
 test("removes only the chosen idea", () => {

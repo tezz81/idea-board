@@ -4,9 +4,12 @@ export interface Idea {
   id: string;
   title: string;
   done: boolean;
+  /** Missing when there is no note, as in ideas saved before notes existed. */
+  note?: string;
 }
 
 export const MAX_TITLE_LENGTH = 120;
+export const MAX_NOTE_LENGTH = 200;
 
 export function addIdea(ideas: Idea[], id: string, rawTitle: string): Idea[] {
   const title = rawTitle.trim().slice(0, MAX_TITLE_LENGTH);
@@ -15,6 +18,15 @@ export function addIdea(ideas: Idea[], id: string, rawTitle: string): Idea[] {
 
 export function toggleIdea(ideas: Idea[], id: string): Idea[] {
   return ideas.map((idea) => (idea.id === id ? { ...idea, done: !idea.done } : idea));
+}
+
+/** Sets an idea's note. A blank note removes it. */
+export function setNote(ideas: Idea[], id: string, text: string): Idea[] {
+  return ideas.map((idea) => {
+    if (idea.id !== id) return idea;
+    const { note: _previous, ...rest } = idea;
+    return text.trim() === "" ? rest : { ...rest, note: text.slice(0, MAX_NOTE_LENGTH) };
+  });
 }
 
 export function removeIdea(ideas: Idea[], id: string): Idea[] {
@@ -39,12 +51,19 @@ function isIdea(value: unknown): value is Idea {
   );
 }
 
+/** Keeps an idea whose note is damaged, but drops the note. */
+function dropDamagedNote(idea: Idea): Idea {
+  if (idea.note === undefined || typeof idea.note === "string") return idea;
+  const { note: _damaged, ...rest } = idea;
+  return rest;
+}
+
 /** Reads saved ideas, skipping anything damaged instead of crashing. */
 export function parseIdeas(saved: string | null): Idea[] {
   if (saved === null) return [];
   try {
     const data: unknown = JSON.parse(saved);
-    return Array.isArray(data) ? data.filter(isIdea) : [];
+    return Array.isArray(data) ? data.filter(isIdea).map(dropDamagedNote) : [];
   } catch {
     return [];
   }
