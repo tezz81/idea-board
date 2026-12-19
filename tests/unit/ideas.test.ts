@@ -1,10 +1,12 @@
 import { expect, test } from "vitest";
 import {
   addIdea,
+  addTag,
   type Idea,
   moveIdea,
   parseIdeas,
   removeIdea,
+  removeTag,
   setNote,
   toggleIdea,
 } from "../../src/ideas";
@@ -42,6 +44,29 @@ test("keeps notes when reading saved ideas, and drops only a damaged note", () =
   const noted = setNote(board, "b", "For Sam");
   expect(parseIdeas(JSON.stringify(noted))).toEqual(noted);
   expect(parseIdeas(JSON.stringify([{ ...board[0], note: 5 }]))).toEqual([board[0]]);
+});
+
+test("adds and removes tags on only the chosen idea", () => {
+  const tagged = addTag(addTag(board, "b", " Home "), "b", "Fun");
+  expect(tagged.map(({ tags }) => tags)).toEqual([undefined, ["Home", "Fun"], undefined]);
+  expect(removeTag(tagged, "b", "Home")[1]?.tags).toEqual(["Fun"]);
+  expect(removeTag(removeTag(tagged, "b", "Home"), "b", "Fun")).toEqual(board);
+});
+
+test("ignores blank and repeated tags, and shortens a very long one", () => {
+  const tagged = addTag(board, "b", "Home");
+  expect(addTag(tagged, "b", "  ")).toBe(tagged);
+  expect(addTag(tagged, "b", "home")).toBe(tagged);
+  expect(addTag(board, "b", "x".repeat(500))[1]?.tags?.[0]).toHaveLength(30);
+});
+
+test("keeps tags when reading saved ideas, and drops only damaged ones", () => {
+  const tagged = addTag(setNote(board, "b", "For Sam"), "b", "Home");
+  expect(parseIdeas(JSON.stringify(tagged))).toEqual(tagged);
+  expect(parseIdeas(JSON.stringify([{ ...board[0], tags: "Home" }]))).toEqual([board[0]]);
+  expect(parseIdeas(JSON.stringify([{ ...board[0], tags: ["Home", 5] }]))).toEqual([
+    { ...board[0], tags: ["Home"] },
+  ]);
 });
 
 test("removes only the chosen idea", () => {
