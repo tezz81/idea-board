@@ -2,11 +2,14 @@
 import "./style.css";
 import {
   addIdea,
+  addTag,
   type Idea,
   MAX_NOTE_LENGTH,
+  MAX_TAG_LENGTH,
   moveIdea,
   parseIdeas,
   removeIdea,
+  removeTag,
   setNote,
   toggleIdea,
 } from "./ideas";
@@ -71,6 +74,59 @@ function move(idea: Idea, step: -1 | 1): void {
   if (target instanceof HTMLButtonElement) target.focus();
 }
 
+function renderTags(idea: Idea): HTMLFormElement {
+  const tagForm = document.createElement("form");
+  tagForm.className = "tags";
+
+  // The list is redrawn after each change, so put keyboard focus back in this idea's tag box.
+  const updateTags = (next: Idea[], message: string) => {
+    update(next, message);
+    const position = ideas.findIndex(({ id }) => id === idea.id);
+    list.children[position]?.querySelector<HTMLInputElement>(".tag-input")?.focus();
+  };
+
+  const tagInput = document.createElement("input");
+  tagInput.type = "text";
+  tagInput.className = "tag-input";
+  tagInput.maxLength = MAX_TAG_LENGTH;
+  tagInput.placeholder = "Add a tag";
+  tagInput.autocomplete = "off";
+  tagInput.setAttribute("aria-label", `New tag for "${idea.title}"`);
+
+  const addButton = document.createElement("button");
+  addButton.textContent = "Add tag";
+  addButton.className = "tag-add";
+  addButton.setAttribute("aria-label", `Add tag to "${idea.title}"`);
+
+  tagForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const tag = tagInput.value.trim();
+    const next = addTag(ideas, idea.id, tag);
+    if (next === ideas) {
+      status.textContent =
+        tag === "" ? "Type a tag first." : `"${idea.title}" already has the tag "${tag}".`;
+      return;
+    }
+    updateTags(next, `Added the tag "${tag}" to "${idea.title}".`);
+  });
+
+  tagForm.append(
+    ...(idea.tags ?? []).map((tag) => {
+      const remove = button(`${tag} ×`, `Remove tag "${tag}" from "${idea.title}"`, () =>
+        updateTags(
+          removeTag(ideas, idea.id, tag),
+          `Removed the tag "${tag}" from "${idea.title}".`,
+        ),
+      );
+      remove.className = "tag";
+      return remove;
+    }),
+    tagInput,
+    addButton,
+  );
+  return tagForm;
+}
+
 function renderIdea(idea: Idea, index: number): HTMLLIElement {
   const item = document.createElement("li");
   item.classList.toggle("done", idea.done);
@@ -111,6 +167,7 @@ function renderIdea(idea: Idea, index: number): HTMLLIElement {
       input.focus();
     }),
     note,
+    renderTags(idea),
   );
   return item;
 }

@@ -6,10 +6,13 @@ export interface Idea {
   done: boolean;
   /** Missing when there is no note, as in ideas saved before notes existed. */
   note?: string;
+  /** Missing when there are no tags. */
+  tags?: string[];
 }
 
 export const MAX_TITLE_LENGTH = 120;
 export const MAX_NOTE_LENGTH = 200;
+export const MAX_TAG_LENGTH = 30;
 
 export function addIdea(ideas: Idea[], id: string, rawTitle: string): Idea[] {
   const title = rawTitle.trim().slice(0, MAX_TITLE_LENGTH);
@@ -26,6 +29,24 @@ export function setNote(ideas: Idea[], id: string, text: string): Idea[] {
     if (idea.id !== id) return idea;
     const { note: _previous, ...rest } = idea;
     return text.trim() === "" ? rest : { ...rest, note: text.slice(0, MAX_NOTE_LENGTH) };
+  });
+}
+
+/** Adds a tag. Ignores a blank tag, or one the idea already has in any mix of capitals. */
+export function addTag(ideas: Idea[], id: string, rawTag: string): Idea[] {
+  const tag = rawTag.trim().slice(0, MAX_TAG_LENGTH).trim();
+  const tags = ideas.find((idea) => idea.id === id)?.tags ?? [];
+  const taken = tags.some((existing) => existing.toLowerCase() === tag.toLowerCase());
+  if (tag === "" || taken) return ideas;
+  return ideas.map((idea) => (idea.id === id ? { ...idea, tags: [...tags, tag] } : idea));
+}
+
+export function removeTag(ideas: Idea[], id: string, tag: string): Idea[] {
+  return ideas.map((idea) => {
+    if (idea.id !== id) return idea;
+    const { tags = [], ...rest } = idea;
+    const left = tags.filter((existing) => existing !== tag);
+    return left.length === 0 ? rest : { ...rest, tags: left };
   });
 }
 
@@ -51,11 +72,15 @@ function isIdea(value: unknown): value is Idea {
   );
 }
 
-/** Keeps an idea whose note is damaged, but drops the note. */
-function dropDamagedNote(idea: Idea): Idea {
-  if (idea.note === undefined || typeof idea.note === "string") return idea;
-  const { note: _damaged, ...rest } = idea;
-  return rest;
+/** Keeps an idea whose note or tags are damaged, but drops the damaged part. */
+function dropDamagedExtras(idea: Idea): Idea {
+  const { note, tags, ...rest } = idea as Idea & { note?: unknown; tags?: unknown };
+  const goodTags = Array.isArray(tags) ? tags.filter((tag) => typeof tag === "string") : [];
+  return {
+    ...rest,
+    ...(typeof note === "string" && { note }),
+    ...(goodTags.length > 0 && { tags: goodTags }),
+  };
 }
 
 /** Reads saved ideas, skipping anything damaged instead of crashing. */
@@ -63,7 +88,7 @@ export function parseIdeas(saved: string | null): Idea[] {
   if (saved === null) return [];
   try {
     const data: unknown = JSON.parse(saved);
-    return Array.isArray(data) ? data.filter(isIdea).map(dropDamagedNote) : [];
+    return Array.isArray(data) ? data.filter(isIdea).map(dropDamagedExtras) : [];
   } catch {
     return [];
   }

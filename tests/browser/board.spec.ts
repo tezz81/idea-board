@@ -33,9 +33,27 @@ test("remembers a note as soon as it is typed, and moves it with its idea", asyn
   await page.getByRole("button", { name: 'Move "Chore tracker" up' }).click();
   await page.getByRole("checkbox", { name: "Chore tracker" }).check();
   await page.reload();
-  await expect(page.locator("#ideas li").first().getByRole("textbox")).toHaveValue(
-    "Share the housework",
-  );
+  await expect(
+    page.locator("#ideas li").first().getByLabel('Note for "Chore tracker"'),
+  ).toHaveValue("Share the housework");
+});
+
+test("adds and removes tags, and remembers them after a reload", async ({ page }) => {
+  await add(page, "Recipe finder");
+  await add(page, "Chore tracker");
+  const tagBox = page.getByLabel('New tag for "Chore tracker"');
+  await tagBox.fill("Home");
+  await tagBox.press("Enter");
+  await expect(tagBox).toBeFocused();
+  await tagBox.fill("Fun");
+  await page.getByRole("button", { name: 'Add tag to "Chore tracker"' }).click();
+
+  await page.reload();
+  await expect(page.locator(".tag")).toHaveText(["Home ×", "Fun ×"]);
+  await page.getByRole("button", { name: 'Remove tag "Home" from "Chore tracker"' }).click();
+  await page.reload();
+  await expect(page.locator(".tag")).toHaveText(["Fun ×"]);
+  await expect(page.locator("#ideas li").nth(1).locator(".tag")).toHaveCount(1);
 });
 
 test("still opens ideas saved before notes existed", async ({ page }) => {
@@ -67,6 +85,9 @@ test("shows typed code as plain text", async ({ page }) => {
 test("fits a phone screen", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await add(page, "x".repeat(120));
+  await page.getByPlaceholder("Add a tag").fill("W".repeat(30));
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".tag")).toHaveCount(1);
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
