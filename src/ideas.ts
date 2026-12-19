@@ -32,11 +32,16 @@ export function setNote(ideas: Idea[], id: string, text: string): Idea[] {
   });
 }
 
+/** Tags match in any mix of capitals, so "Home" and "home" are the same tag. */
+export function sameTag(a: string, b: string): boolean {
+  return a.toLowerCase() === b.toLowerCase();
+}
+
 /** Adds a tag. Ignores a blank tag, or one the idea already has in any mix of capitals. */
 export function addTag(ideas: Idea[], id: string, rawTag: string): Idea[] {
   const tag = rawTag.trim().slice(0, MAX_TAG_LENGTH).trim();
   const tags = ideas.find((idea) => idea.id === id)?.tags ?? [];
-  const taken = tags.some((existing) => existing.toLowerCase() === tag.toLowerCase());
+  const taken = tags.some((existing) => sameTag(existing, tag));
   if (tag === "" || taken) return ideas;
   return ideas.map((idea) => (idea.id === id ? { ...idea, tags: [...tags, tag] } : idea));
 }
@@ -48,6 +53,20 @@ export function removeTag(ideas: Idea[], id: string, tag: string): Idea[] {
     const left = tags.filter((existing) => existing !== tag);
     return left.length === 0 ? rest : { ...rest, tags: left };
   });
+}
+
+/** Lists every tag in use once, in alphabetical order. */
+export function allTags(ideas: Idea[]): string[] {
+  const tags = ideas.flatMap((idea) => idea.tags ?? []);
+  return tags
+    .filter((tag, index) => tags.findIndex((other) => sameTag(other, tag)) === index)
+    .sort((a, b) => a.localeCompare(b));
+}
+
+/** Keeps only the ideas with the chosen tag. A blank tag keeps them all. */
+export function filterByTag(ideas: Idea[], tag: string): Idea[] {
+  if (tag === "") return ideas;
+  return ideas.filter((idea) => idea.tags?.some((existing) => sameTag(existing, tag)));
 }
 
 export function removeIdea(ideas: Idea[], id: string): Idea[] {

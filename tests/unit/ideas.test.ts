@@ -2,6 +2,8 @@ import { expect, test } from "vitest";
 import {
   addIdea,
   addTag,
+  allTags,
+  filterByTag,
   type Idea,
   moveIdea,
   parseIdeas,
@@ -67,6 +69,18 @@ test("keeps tags when reading saved ideas, and drops only damaged ones", () => {
   expect(parseIdeas(JSON.stringify([{ ...board[0], tags: ["Home", 5] }]))).toEqual([
     { ...board[0], tags: ["Home"] },
   ]);
+});
+
+test("lists each tag once, in alphabetical order", () => {
+  const tagged = addTag(addTag(addTag(board, "a", "Work"), "b", "Home"), "c", "home");
+  expect(allTags(tagged)).toEqual(["Home", "Work"]);
+  expect(allTags(board)).toEqual([]);
+});
+
+test("shows only ideas with the chosen tag, or all of them when cleared", () => {
+  const tagged = addTag(addTag(addTag(board, "a", "Home"), "b", "Work"), "c", "home");
+  expect(order(filterByTag(tagged, "Home"))).toBe("ac");
+  expect(order(filterByTag(tagged, ""))).toBe("abc");
 });
 
 test("removes only the chosen idea", () => {

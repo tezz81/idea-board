@@ -16,7 +16,8 @@ main {
 }
 
 button,
-input {
+input,
+select {
   font: inherit;
 }
 
@@ -50,6 +51,11 @@ li {
 #status {
   min-height: 1.5em;
   overflow-wrap: anywhere;
+}
+
+#filter-tag {
+  max-width: 100%;
+  min-height: 2.5rem;
 }
 
 #ideas {
