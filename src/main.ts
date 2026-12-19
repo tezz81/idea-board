@@ -3,6 +3,8 @@ import "./style.css";
 import {
   addIdea,
   addTag,
+  allTags,
+  filterByTag,
   type Idea,
   MAX_NOTE_LENGTH,
   MAX_TAG_LENGTH,
@@ -10,6 +12,7 @@ import {
   parseIdeas,
   removeIdea,
   removeTag,
+  sameTag,
   setNote,
   toggleIdea,
 } from "./ideas";
@@ -25,6 +28,8 @@ function find<T extends Element>(selector: string): T {
 const form = find<HTMLFormElement>("#add-form");
 const input = find<HTMLInputElement>("#new-idea");
 const list = find<HTMLOListElement>("#ideas");
+const filter = find<HTMLElement>("#filter");
+const filterSelect = find<HTMLSelectElement>("#filter-tag");
 const empty = find<HTMLElement>("#empty");
 const status = find<HTMLElement>("#status");
 
@@ -37,6 +42,8 @@ function load(): Idea[] {
 }
 
 let ideas = load();
+/** The tag being shown, or blank to show every idea. */
+let chosenTag = "";
 
 function save(next: Idea[], message: string): void {
   ideas = next;
@@ -63,26 +70,35 @@ function button(text: string, label: string, onClick: () => void, disabled = fal
   return element;
 }
 
+/** Finds an idea's row on the page. It has none if the filter hides it. */
+function rowOf(idea: Idea): Element | undefined {
+  return list.children[filterByTag(ideas, chosenTag).findIndex(({ id }) => id === idea.id)];
+}
+
 function move(idea: Idea, step: -1 | 1): void {
-  update(moveIdea(ideas, idea.id, step), `Moved "${idea.title}" ${step === -1 ? "up" : "down"}.`);
+  // Go past any ideas hidden by the filter, so the idea visibly moves one place.
+  const shown = filterByTag(ideas, chosenTag);
+  const neighbour = shown[shown.findIndex(({ id }) => id === idea.id) + step];
+  const target = ideas.findIndex(({ id }) => id === neighbour?.id);
+  let next = ideas;
+  while (target !== -1 && next[target]?.id !== idea.id) next = moveIdea(next, idea.id, step);
+
+  update(next, `Moved "${idea.title}" ${step === -1 ? "up" : "down"}.`);
   // The list was redrawn, so put keyboard focus back on the idea that moved.
-  const buttons =
-    list.children[ideas.findIndex(({ id }) => id === idea.id)]?.querySelectorAll(
-      "button:not(:disabled)",
-    );
-  const target = step === -1 ? buttons?.[0] : buttons?.[1];
-  if (target instanceof HTMLButtonElement) target.focus();
+  const buttons = rowOf(idea)?.querySelectorAll("button:not(:disabled)");
+  const button = step === -1 ? buttons?.[0] : buttons?.[1];
+  if (button instanceof HTMLButtonElement) button.focus();
 }
 
 function renderTags(idea: Idea): HTMLFormElement {
   const tagForm = document.createElement("form");
   tagForm.className = "tags";
 
-  // The list is redrawn after each change, so put keyboard focus back in this idea's tag box.
+  // The list is redrawn after each change, so put keyboard focus back in this idea's tag box,
+  // or on the filter if the idea no longer has the chosen tag.
   const updateTags = (next: Idea[], message: string) => {
     update(next, message);
-    const position = ideas.findIndex(({ id }) => id === idea.id);
-    list.children[position]?.querySelector<HTMLInputElement>(".tag-input")?.focus();
+    (rowOf(idea)?.querySelector<HTMLInputElement>(".tag-input") ?? filterSelect).focus();
   };
 
   const tagInput = document.createElement("input");
@@ -127,7 +143,7 @@ function renderTags(idea: Idea): HTMLFormElement {
   return tagForm;
 }
 
-function renderIdea(idea: Idea, index: number): HTMLLIElement {
+function renderIdea(idea: Idea, index: number, shown: Idea[]): HTMLLIElement {
   const item = document.createElement("li");
   item.classList.toggle("done", idea.done);
 
@@ -161,7 +177,7 @@ function renderIdea(idea: Idea, index: number): HTMLLIElement {
   item.append(
     label,
     button("↑", `Move "${idea.title}" up`, () => move(idea, -1), index === 0),
-    button("↓", `Move "${idea.title}" down`, () => move(idea, 1), index === ideas.length - 1),
+    button("↓", `Move "${idea.title}" down`, () => move(idea, 1), index === shown.length - 1),
     button("Delete", `Delete "${idea.title}"`, () => {
       update(removeIdea(ideas, idea.id), `Deleted "${idea.title}".`);
       input.focus();
@@ -172,10 +188,30 @@ function renderIdea(idea: Idea, index: number): HTMLLIElement {
   return item;
 }
 
+function renderFilter(): void {
+  const tags = allTags(ideas);
+  // Go back to all ideas if the chosen tag is no longer used anywhere.
+  chosenTag = tags.find((tag) => sameTag(tag, chosenTag)) ?? "";
+  filterSelect.replaceChildren(
+    new Option("All ideas", ""),
+    ...tags.map((tag) => new Option(tag, tag)),
+  );
+  filterSelect.value = chosenTag;
+  filter.hidden = tags.length === 0;
+}
+
 function render(): void {
-  list.replaceChildren(...ideas.map(renderIdea));
+  renderFilter();
+  list.replaceChildren(...filterByTag(ideas, chosenTag).map(renderIdea));
   empty.hidden = ideas.length > 0;
 }
+
+filterSelect.addEventListener("change", () => {
+  chosenTag = filterSelect.value;
+  render();
+  status.textContent =
+    chosenTag === "" ? "Showing all ideas." : `Showing only ideas tagged "${chosenTag}".`;
+});
 
 form.addEventListener("submit", (event) => {
   event.preventDefault();
@@ -184,7 +220,10 @@ form.addEventListener("submit", (event) => {
     status.textContent = "Type an idea first.";
     return;
   }
-  update(next, "Idea added.");
+  // A new idea has no tags yet, so a filter would hide it.
+  const message = chosenTag === "" ? "Idea added." : "Idea added. Showing all ideas.";
+  chosenTag = "";
+  update(next, message);
   form.reset();
   input.focus();
 });
